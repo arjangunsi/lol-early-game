@@ -148,7 +148,7 @@ We used one row per game, because red side's result is always the opposite of bl
 
 **We predict whether a team wins its game (`result`) using only information available 15 minutes into the game.** This is a **binary classification** problem. We chose `result` because it directly answers our question: if the 15-minute state of a game predicts the winner well, the early game largely decides the match.
 
-**Time of prediction:** 15 minutes into the game. Our features are the gold, experience and creep score differences at 15, kills and deaths by 15, first blood, first dragon (it spawns at 5 minutes and is nearly always taken before 15 in pro play), side and league. We never use end-of-game statistics such as total kills, barons, towers or game length.
+**Time of prediction:** 15 minutes into the game. Our features are the gold, experience and creep score differences at 15, kills and deaths by 15, first blood (counted only if it happened by 15 minutes, which we know is true exactly when there was at least one kill by 15), side and league. We don't use first dragon: the data has no timestamp for it, so we can't be sure it was taken before 15 minutes. We never use end-of-game statistics such as total kills, barons, towers or game length.
 
 **Metric: accuracy.** Every game has exactly one winner and one loser, so the classes are perfectly balanced, and wrongly predicting a win is no worse than wrongly predicting a loss. With balanced classes and equal error costs, accuracy is easy to interpret, and F1-score (designed for imbalanced classes or when one kind of error matters more) would add little.
 
@@ -175,7 +175,7 @@ There are no ordinal features.
 
 - **`xpdiffat15` and `csdiffat15`:** an experience lead means level advantages in fights, which gold alone doesn't capture. A creep score lead reflects lane control that turns into gold later in the game.
 - **`killdiff15` (engineered: kills minus deaths by 15):** gold leads can come from safe farming or from winning fights. A kill lead also means opponents spent time dead and lost map pressure, so this describes *how* the lead was built.
-- **`early_objectives` (engineered: first blood + first dragon, 0 to 2):** early objectives show which team controls the map, and dragons give permanent bonuses that a gold difference doesn't show.
+- **`firstblood15` (engineered: first blood, but only if it happened by 15 minutes):** the raw `firstblood` column could come from after 15 minutes in very low-kill games, which would leak future information. First blood gives extra gold and early map pressure, so it shows which team won the first fight.
 - **`league`** (one-hot encoded, with rare leagues grouped together): play styles differ by region; for example, LCK games are slower and lower-scoring, so a lead may be converted differently there.
 - Numerical features are **standardized** so that logistic regression's regularization penalty treats them on the same scale.
 
@@ -184,9 +184,9 @@ There are no ordinal features.
 - A **random forest**, tuning `max_depth` (4, 8, 12) and `min_samples_leaf` (5, 20, 50), which control how complex each tree can be.
 - A **logistic regression**, tuning `C` (0.01, 0.1, 1, 10), which controls regularization strength. This matters because gold, XP and CS differences are strongly correlated.
 
-The best model was a **logistic regression with C = 10** (weak regularization), with 74.6% cross-validation accuracy. The random forests were slightly worse, which suggests that the relationship between early leads and winning is mostly additive, so a linear model captures it well.
+The best model was a **logistic regression with C = 0.01** (strong regularization, which fits how correlated the gold, XP and CS differences are), with 74.7% cross-validation accuracy. The random forests were slightly worse, which suggests that the relationship between early leads and winning is mostly additive, so a linear model captures it well.
 
-**Performance:** The final model reaches **76.0% accuracy** on the same test set, compared to **75.4%** for the baseline: an improvement of 0.7 percentage points, or 36 more correct predictions out of 5,316 test rows. The remaining errors (about 1 in 4 predictions) mostly reflect comebacks: pro teams still regularly win from behind after 15 minutes, which no 15-minute snapshot can foresee. To answer our question, then, the early game matters a lot, but it doesn't decide everything.
+**Performance:** The final model reaches **76.3% accuracy** on the same test set, compared to **75.4%** for the baseline: an improvement of 0.9 percentage points, or 48 more correct predictions out of 5,316 test rows. The remaining errors (about 1 in 4 predictions) mostly reflect comebacks: pro teams still regularly win from behind after 15 minutes, which no 15-minute snapshot can foresee. To answer our question, then, the early game matters a lot, but it doesn't decide everything.
 
 ---
 
@@ -206,4 +206,4 @@ We shuffled the group labels by game, since both rows of a game are in the same 
 
 <iframe src="assets/fairness-test.html" width="800" height="600" frameborder="0"></iframe>
 
-**Result:** The model's accuracy is 75.4% for major-league games and 76.1% for other games, a difference of -0.7 percentage points. The **p-value is 0.633**, well above 0.05, so we fail to reject the null hypothesis. We don't have evidence that the model performs worse for games outside the major leagues. Its accuracy is actually slightly lower for major-league games, perhaps because top teams are better at coming back from early deficits, but with only 488 major-league test rows, that difference is consistent with random chance.
+**Result:** The model's accuracy is 73.4% for major-league games and 76.6% for other games, a difference of -3.2 percentage points. The **p-value is 0.882**, well above 0.05, so we fail to reject the null hypothesis. We don't have evidence that the model performs worse for games outside the major leagues. Its accuracy is actually lower for major-league games, perhaps because top teams are better at coming back from early deficits, but with only 488 major-league test rows, that difference is consistent with random chance.
