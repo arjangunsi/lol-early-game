@@ -1,4 +1,5 @@
 title: Does the Early Game Decide the Match?
-remote_theme: pages-themes/merlot@v0.2.0
+description: Arjan Gunsi & Rishab Kamalesh · DSC 80, UC San Diego
+remote_theme: pages-themes/cayman@v0.2.0
 plugins:
   - jekyll-remote-theme
