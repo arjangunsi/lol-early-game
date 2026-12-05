@@ -1,5 +1,3 @@
-# Does the Early Game Decide the Match?
-
 **By Arjan Gunsi and Rishab Kamalesh**
 
 An analysis of every professional League of Legends game played in 2022, for DSC 80 at UC San Diego.
